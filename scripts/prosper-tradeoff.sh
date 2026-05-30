@@ -54,6 +54,14 @@ run_section() {
   printf '```\n'
 }
 
+git_state() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git status --short --branch
+  else
+    printf 'cwd is not a git repository: %s\n' "$(pwd)"
+  fi
+}
+
 latest_file() {
   if [[ -L "$BRIDGE_DIR/LATEST.md" || -f "$BRIDGE_DIR/LATEST.md" ]]; then
     readlink "$BRIDGE_DIR/LATEST.md" 2>/dev/null || printf '%s\n' "$BRIDGE_DIR/LATEST.md"
@@ -107,7 +115,7 @@ T9_OUT="$T9_DIR/${STAMP}-${TARGET}-${SLUG}.md"
   printf '\n## Live State\n'
   run_section "Timestamp" date -u
   run_section "Working Directory" pwd
-  run_section "Git Status" git status --short --branch
+  run_section "Git Status" git_state
   run_section "CMUX Workspaces" cmux list-workspaces
   run_section "CMUX Tree" cmux tree --all
   run_section "Redis Ping" redis-prosper PING
