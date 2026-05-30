@@ -1,0 +1,3 @@
+display_name: Prosper Tradeoff
+short_description: Snapshot and resume Prosper agent handoffs.
+default_prompt: Trade this work off to Sam with the current goal, live state, blockers, and next step.
