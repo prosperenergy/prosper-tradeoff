@@ -24,9 +24,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-BRIDGE_DIR="${HOME}/ClaudeCodexBridge/tradeoffs"
-T9_DIR="/Volumes/Samgsung T9/PROSPER_AI/tradeoffs"
-mkdir -p "$BRIDGE_DIR" "$T9_DIR"
+BRIDGE_DIR="${PROSPER_TRADEOFF_LOCAL_DIR:-${HOME}/ClaudeCodexBridge/tradeoffs}"
+T9_ROOT="${PROSPER_T9_ROOT:-/Volumes/T9}"
+T9_DIR="${PROSPER_TRADEOFF_T9_DIR:-${T9_ROOT}/PROSPER_AI/tradeoffs}"
+T9_MIRROR_AVAILABLE=0
+
+mkdir -p "$BRIDGE_DIR"
+if [[ -d "$T9_ROOT" && -f "$T9_ROOT/START_HERE.md" && -w "$T9_ROOT" ]]; then
+  mkdir -p "$T9_DIR"
+  T9_MIRROR_AVAILABLE=1
+fi
 
 slugify() {
   tr '[:upper:]' '[:lower:]' |
@@ -116,8 +123,6 @@ T9_OUT="$T9_DIR/${STAMP}-${TARGET}-${SLUG}.md"
   run_section "Timestamp" date -u
   run_section "Working Directory" pwd
   run_section "Git Status" git_state
-  run_section "CMUX Workspaces" cmux list-workspaces
-  run_section "CMUX Tree" cmux tree --all
   run_section "Redis Ping" redis-prosper PING
   run_section "Redis Fleet Agents" redis-prosper GET prosper:fleet:agents
   run_section "Redis Model Pins" redis-prosper HGETALL prosper:fleet:model_pins
@@ -132,7 +137,7 @@ T9_OUT="$T9_DIR/${STAMP}-${TARGET}-${SLUG}.md"
   done | sed -n '1,120p'
   printf '```\n'
 
-  run_section "Relevant Processes" sh -c "ps aux | grep -Ei 'cmux|codex|claude|copilot|grok|gemini|opencode|prosper' | grep -v grep"
+  run_section "Relevant Processes" sh -c "ps aux | grep -Ei 'codex|claude|copilot|grok|gemini|opencode|prosper' | grep -v grep"
 
   printf '\n## Resume Instructions\n\n'
   printf '1. Read this snapshot first.\n'
@@ -141,9 +146,14 @@ T9_OUT="$T9_DIR/${STAMP}-${TARGET}-${SLUG}.md"
   printf '4. Keep named-agent identity separate from model/provider.\n'
 } > "$OUT"
 
-cp "$OUT" "$T9_OUT"
 ln -sfn "$OUT" "$BRIDGE_DIR/LATEST.md"
-ln -sfn "$T9_OUT" "$T9_DIR/LATEST.md"
+if [[ "$T9_MIRROR_AVAILABLE" == "1" ]]; then
+  cp "$OUT" "$T9_OUT"
+  ln -sfn "$T9_OUT" "$T9_DIR/LATEST.md"
+  printf 't9_mirror=%s\n' "$T9_OUT"
+else
+  printf 't9_mirror=skipped (canonical T9 unavailable or not writable)\n'
+fi
 
 printf 'created=%s\n' "$OUT"
 printf 'target=%s\n' "$TARGET"
